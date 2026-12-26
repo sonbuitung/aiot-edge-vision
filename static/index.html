@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AIoT Edge Vision Monitor</title>
+  <style>
+    :root { --bg:#0b0f17; --panel:#111827; --card:#18202f; --border:#263248; --fg:#f3f4f6; --muted:#94a3b8; --amber:#f59e0b; --red:#ef4444; --green:#34d399; }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    body { font-family: system-ui, -apple-system, Segoe UI, sans-serif; background:var(--bg); color:var(--fg); padding:20px; }
+    .wrap { max-width:1200px; margin:0 auto; display:grid; gap:16px; }
+    header { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; }
+    h1 { font-size:20px; font-weight:700; }
+    .badge { padding:4px 10px; border-radius:999px; font-size:12px; font-weight:600; background:#f59e0b22; color:var(--amber); border:1px solid #f59e0b55; }
+    .badge.alert { background:#ef444426; color:#fca5a5; border-color:#ef444488; }
+    .badge.ok { background:#10b98126; color:var(--green); border-color:#10b98166; }
+    .grid { display:grid; grid-template-columns: 1.55fr 1fr; gap:16px; }
+    @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+    .card { background:var(--panel); border:1px solid var(--border); border-radius:14px; padding:16px; }
+    .stream-box { background:#06090f; border-radius:10px; overflow:hidden; aspect-ratio:4/3; display:flex; align-items:center; justify-content:center; border:1px solid var(--border); }
+    .stream-box img { width:100%; height:100%; object-fit:contain; }
+    .kpis { display:grid; grid-template-columns: repeat(2, 1fr); gap:10px; margin-bottom:14px; }
+    .kpi { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:12px; }
+    .kpi small { color:var(--muted); font-size:11px; text-transform:uppercase; }
+    .kpi strong { display:block; font-size:22px; margin-top:4px; font-family:ui-monospace, monospace; }
+    .controls { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:12px; flex-wrap:wrap; }
+    button, a.btn { background:var(--amber); color:#0b0f17; border:none; border-radius:8px; padding:8px 14px; font-weight:700; font-size:13px; text-decoration:none; cursor:pointer; }
+    table { width:100%; border-collapse:collapse; font-size:12.5px; margin-top:10px; }
+    th, td { text-align:left; padding:6px 8px; border-bottom:1px solid var(--border); }
+    th { color:var(--muted); font-weight:600; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>AIoT Edge Vision Monitor</h1>
+        <small id="modeText" style="color:var(--muted)">Đang kết nối WebSocket telemetry...</small>
+      </div>
+      <div style="display:flex; gap:8px; align-items:center;">
+        <span id="roiBadge" class="badge ok">ROI An toàn</span>
+        <span id="anomalyBadge" class="badge ok">OneClassSVM: Bình thường</span>
+        <a class="btn" href="/api/export/csv">Xuất CSV (Pandas)</a>
+      </div>
+    </header>
+
+    <div class="grid">
+      <div class="card">
+        <div class="stream-box">
+          <img src="/api/stream" alt="Live AIoT Stream" />
+        </div>
+        <div class="controls">
+          <label style="font-size:13px; color:var(--muted)">
+            Ngưỡng tin cậy YOLOv8: <strong id="confVal" style="color:var(--fg)">0.45</strong>
+            <input id="confSlider" type="range" min="0.15" max="0.90" step="0.05" value="0.45" style="vertical-align:middle; margin-left:8px;" />
+          </label>
+          <span id="objList" style="font-size:12px; color:var(--muted)"></span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="kpis">
+          <div class="kpi"><small>FPS hiện tại</small><strong id="fpsVal">--</strong></div>
+          <div class="kpi"><small>Độ trễ xử lý</small><strong id="latVal">-- ms</strong></div>
+          <div class="kpi"><small>Tổng đối tượng</small><strong id="totalVal">0</strong></div>
+          <div class="kpi"><small>Xâm nhập ROI</small><strong id="roiVal">0</strong></div>
+        </div>
+        <strong style="font-size:13px">Nhật ký phát hiện gần đây</strong>
+        <table>
+          <thead><tr><th>Giờ (UTC)</th><th>Nhãn</th><th>Tin cậy</th><th>ROI</th></tr></thead>
+          <tbody id="logBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const proto = location.protocol === "https:" ? "wss:" : "ws:";
+    const ws = new WebSocket(`${proto}//${location.host}/ws/telemetry`);
+    ws.onmessage = (ev) => {
+      const d = JSON.parse(ev.data);
+      document.getElementById("modeText").textContent = d.mode || "AIoT Live";
+      document.getElementById("fpsVal").textContent = d.fps;
+      document.getElementById("latVal").textContent = `${d.latencyMs} ms`;
+      document.getElementById("totalVal").textContent = d.totalObjects;
+      document.getElementById("roiVal").textContent = d.roiObjects;
+
+      const roiB = document.getElementById("roiBadge");
+      roiB.textContent = d.roiAlert ? `CẢNH BÁO ROI (${d.roiObjects})` : "ROI An toàn";
+      roiB.className = `badge ${d.roiAlert ? "alert" : "ok"}`;
+
+      const anB = document.getElementById("anomalyBadge");
+      anB.textContent = d.isAnomaly ? "Cảnh báo Bất thường (Anomaly)" : "OneClassSVM: Bình thường";
+      anB.className = `badge ${d.isAnomaly ? "alert" : "ok"}`;
+
+      document.getElementById("objList").textContent =
+        (d.detections || []).map((x) => `${x.label} (${x.confidence})`).join(", ") || "Không có đối tượng";
+
+      const rows = (d.summary?.recentEvents || []).slice(0, 8).map((r) =>
+        `<tr><td>${r.timestamp.slice(11, 19)}</td><td>${r.label}</td><td>${r.confidence}</td><td>${r.in_roi ? "Cảnh báo" : "-"}</td></tr>`
+      ).join("");
+      document.getElementById("logBody").innerHTML = rows;
+    };
+
+    const slider = document.getElementById("confSlider");
+    slider.addEventListener("input", async (e) => {
+      const val = Number(e.target.value);
+      document.getElementById("confVal").textContent = val.toFixed(2);
+      await fetch("/api/config", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ confidenceThreshold: val }),
+      });
+    });
+  </script>
+</body>
+</html>
