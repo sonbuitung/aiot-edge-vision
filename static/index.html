@@ -3,41 +3,212 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AIoT Edge Vision Monitor</title>
+  <title>AIoT Edge Vision Monitor · Privacy Shield</title>
   <style>
-    :root { --bg:#0b0f17; --panel:#111827; --card:#18202f; --border:#263248; --fg:#f3f4f6; --muted:#94a3b8; --amber:#f59e0b; --red:#ef4444; --green:#34d399; }
+    :root {
+      --bg:#0b0f17;
+      --panel:#111827;
+      --card:#18202f;
+      --border:#263248;
+      --fg:#f3f4f6;
+      --muted:#94a3b8;
+      --amber:#f59e0b;
+      --red:#ef4444;
+      --green:#34d399;
+      --blue:#38bdf8;
+    }
     * { box-sizing:border-box; margin:0; padding:0; }
-    body { font-family: system-ui, -apple-system, Segoe UI, sans-serif; background:var(--bg); color:var(--fg); padding:20px; }
-    .wrap { max-width:1200px; margin:0 auto; display:grid; gap:16px; }
+    body {
+      font-family: system-ui, -apple-system, Segoe UI, sans-serif;
+      background:var(--bg);
+      color:var(--fg);
+      padding:20px;
+      min-height:100vh;
+    }
+    .wrap { max-width:1240px; margin:0 auto; display:grid; gap:16px; position:relative; z-index:1; }
     header { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; }
-    h1 { font-size:20px; font-weight:700; }
-    .badge { padding:4px 10px; border-radius:999px; font-size:12px; font-weight:600; background:#f59e0b22; color:var(--amber); border:1px solid #f59e0b55; }
-    .badge.alert { background:#ef444426; color:#fca5a5; border-color:#ef444488; }
+    h1 { font-size:20px; font-weight:700; display:flex; align-items:center; gap:8px; }
+    .badge {
+      padding:4px 10px;
+      border-radius:999px;
+      font-size:12px;
+      font-weight:600;
+      background:#f59e0b22;
+      color:var(--amber);
+      border:1px solid #f59e0b55;
+      white-space:nowrap;
+    }
+    .badge.alert { background:#ef44442b; color:#fca5a5; border-color:#ef444499; animation: pulse 1.2s infinite; }
+    .badge.warn { background:#f59e0b26; color:#fcd34d; border-color:#f59e0b88; }
     .badge.ok { background:#10b98126; color:var(--green); border-color:#10b98166; }
-    .grid { display:grid; grid-template-columns: 1.55fr 1fr; gap:16px; }
-    @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+    @keyframes pulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.45); }
+      50% { box-shadow: 0 0 0 6px rgba(239, 68, 68, 0); }
+    }
+
+    .grid { display:grid; grid-template-columns: 1.52fr 1fr; gap:16px; }
+    @media (max-width: 940px) { .grid { grid-template-columns: 1fr; } }
     .card { background:var(--panel); border:1px solid var(--border); border-radius:14px; padding:16px; }
-    .stream-box { background:#06090f; border-radius:10px; overflow:hidden; aspect-ratio:4/3; display:flex; align-items:center; justify-content:center; border:1px solid var(--border); }
+    .stream-box {
+      background:#06090f;
+      border-radius:10px;
+      overflow:hidden;
+      aspect-ratio:4/3;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      border:2px solid var(--border);
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .stream-box.peeking {
+      border-color: var(--red);
+      box-shadow: 0 0 24px rgba(239, 68, 68, 0.35);
+    }
     .stream-box img { width:100%; height:100%; object-fit:contain; }
+
     .kpis { display:grid; grid-template-columns: repeat(2, 1fr); gap:10px; margin-bottom:14px; }
-    .kpi { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:12px; }
-    .kpi small { color:var(--muted); font-size:11px; text-transform:uppercase; }
-    .kpi strong { display:block; font-size:22px; margin-top:4px; font-family:ui-monospace, monospace; }
+    .kpi { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:11px 12px; }
+    .kpi small { color:var(--muted); font-size:11px; text-transform:uppercase; letter-spacing:0.3px; }
+    .kpi strong { display:block; font-size:21px; margin-top:4px; font-family:ui-monospace, monospace; }
+    .kpi .sub { font-size:11.5px; color:var(--muted); margin-top:2px; }
+
+    .privacy-box {
+      background:var(--card);
+      border:1px solid var(--border);
+      border-radius:12px;
+      padding:13px 14px;
+      margin-bottom:14px;
+      display:grid;
+      gap:10px;
+    }
+    .privacy-head { display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; }
+    .meter-track {
+      height:10px;
+      background:#0b1120;
+      border-radius:999px;
+      overflow:hidden;
+      border:1px solid var(--border);
+    }
+    .meter-fill {
+      height:100%;
+      width:0%;
+      background:linear-gradient(90deg, var(--amber), var(--red));
+      transition: width 0.16s linear;
+    }
+    .toggles { display:grid; gap:8px; }
+    .toggle-row {
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:10px;
+      font-size:13px;
+      color:var(--fg);
+    }
+    .toggle-row small { display:block; font-size:11px; color:var(--muted); }
+    .switch { position:relative; width:40px; height:22px; flex-shrink:0; }
+    .switch input { opacity:0; width:0; height:0; }
+    .slider {
+      position:absolute; inset:0; cursor:pointer;
+      background:#334155; border-radius:999px; transition:0.2s;
+    }
+    .slider:before {
+      content:""; position:absolute; height:16px; width:16px; left:3px; top:3px;
+      background:#fff; border-radius:50%; transition:0.2s;
+    }
+    .switch input:checked + .slider { background:var(--green); }
+    .switch input:checked + .slider:before { transform:translateX(18px); }
+
     .controls { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:12px; flex-wrap:wrap; }
-    button, a.btn { background:var(--amber); color:#0b0f17; border:none; border-radius:8px; padding:8px 14px; font-weight:700; font-size:13px; text-decoration:none; cursor:pointer; }
-    table { width:100%; border-collapse:collapse; font-size:12.5px; margin-top:10px; }
-    th, td { text-align:left; padding:6px 8px; border-bottom:1px solid var(--border); }
+    button, a.btn {
+      background:var(--amber);
+      color:#0b0f17;
+      border:none;
+      border-radius:8px;
+      padding:8px 13px;
+      font-weight:700;
+      font-size:12.5px;
+      text-decoration:none;
+      cursor:pointer;
+    }
+    button.secondary {
+      background:#1e293b;
+      color:var(--fg);
+      border:1px solid var(--border);
+    }
+    button.danger {
+      background:var(--red);
+      color:#fff;
+    }
+    table { width:100%; border-collapse:collapse; font-size:12px; margin-top:8px; }
+    th, td { text-align:left; padding:6px 7px; border-bottom:1px solid var(--border); }
     th { color:var(--muted); font-weight:600; }
+
+    /* Lớp phủ tối dần toàn màn hình trình duyệt (không chặn thao tác chuột) */
+    #privacyDimOverlay {
+      position:fixed;
+      inset:0;
+      background:rgba(2, 4, 10, 1);
+      opacity:0;
+      pointer-events:none;
+      z-index:900;
+      transition: opacity 0.16s linear;
+    }
+
+    /* Banner cảnh báo nổi phía trên lớp phủ tối để chủ máy luôn nhìn rõ và tắt khẩn cấp */
+    #peekingBanner {
+      position:fixed;
+      top:18px;
+      left:50%;
+      transform:translateX(-50%) translateY(-140%);
+      z-index:1000;
+      background:rgba(127, 29, 29, 0.96);
+      border:1px solid #f87171;
+      color:#fff;
+      border-radius:14px;
+      padding:12px 18px;
+      display:flex;
+      align-items:center;
+      gap:14px;
+      box-shadow:0 16px 40px rgba(0, 0, 0, 0.65);
+      transition: transform 0.25s ease, opacity 0.25s ease;
+      opacity:0;
+      max-width:92vw;
+      flex-wrap:wrap;
+    }
+    #peekingBanner.visible {
+      transform:translateX(-50%) translateY(0);
+      opacity:1;
+    }
+    #peekingBanner.recovering {
+      background:rgba(30, 58, 138, 0.94);
+      border-color:#60a5fa;
+    }
   </style>
 </head>
 <body>
+  <!-- Lớp phủ tối dần theo mức dimLevel -->
+  <div id="privacyDimOverlay"></div>
+
+  <!-- Banner cảnh báo nổi trên lớp phủ tối -->
+  <div id="peekingBanner" role="alert" aria-live="assertive">
+    <div>
+      <strong id="bannerTitle" style="font-size:14px; display:block;">CẢNH BÁO: PHÁT HIỆN NGƯỜI NHÌN LÉN!</strong>
+      <small id="bannerSub" style="color:#fecaca; font-size:12px;">Đang làm tối dần màn hình để bảo vệ nội dung...</small>
+    </div>
+    <div style="display:flex; gap:8px;">
+      <button id="bannerRestoreBtn" type="button">Khôi phục sáng ngay</button>
+      <button id="bannerPauseBtn" type="button" class="secondary">Tạm tắt bảo vệ</button>
+    </div>
+  </div>
+
   <div class="wrap">
     <header>
       <div>
-        <h1>AIoT Edge Vision Monitor</h1>
+        <h1>AIoT Edge Vision Monitor · Privacy Shield</h1>
         <small id="modeText" style="color:var(--muted)">Đang kết nối WebSocket telemetry...</small>
       </div>
-      <div style="display:flex; gap:8px; align-items:center;">
+      <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+        <span id="privacyBadge" class="badge ok">Privacy: An toàn</span>
         <span id="roiBadge" class="badge ok">ROI An toàn</span>
         <span id="anomalyBadge" class="badge ok">OneClassSVM: Bình thường</span>
         <a class="btn" href="/api/export/csv">Xuất CSV (Pandas)</a>
@@ -46,7 +217,7 @@
 
     <div class="grid">
       <div class="card">
-        <div class="stream-box">
+        <div id="streamBox" class="stream-box">
           <img src="/api/stream" alt="Live AIoT Stream" />
         </div>
         <div class="controls">
@@ -59,15 +230,97 @@
       </div>
 
       <div class="card">
-        <div class="kpis">
-          <div class="kpi"><small>FPS hiện tại</small><strong id="fpsVal">--</strong></div>
-          <div class="kpi"><small>Độ trễ xử lý</small><strong id="latVal">-- ms</strong></div>
-          <div class="kpi"><small>Tổng đối tượng</small><strong id="totalVal">0</strong></div>
-          <div class="kpi"><small>Xâm nhập ROI</small><strong id="roiVal">0</strong></div>
+        <div class="privacy-box">
+          <div class="privacy-head">
+            <strong style="font-size:13.5px">Chống nhìn lén màn hình (Privacy Shield)</strong>
+            <span id="dimStateText" style="font-size:12px; color:var(--green); font-weight:600;">An toàn · 0%</span>
+          </div>
+          <div class="meter-track"><div id="dimMeter" class="meter-fill"></div></div>
+
+          <div class="toggles">
+            <div class="toggle-row">
+              <div>
+                <span>Bật bảo vệ chống nhìn lén</span>
+                <small>Tự động cảnh báo + tối dần khi có người ngó màn hình</small>
+              </div>
+              <label class="switch">
+                <input id="privacyToggle" type="checkbox" checked />
+                <span class="slider"></span>
+              </label>
+            </div>
+
+            <div class="toggle-row">
+              <div>
+                <span>Tối màn hình Laptop thật (Windows)</span>
+                <small id="hwStatusText">Đang kiểm tra phần cứng độ sáng WMI...</small>
+              </div>
+              <label class="switch">
+                <input id="hwDimToggle" type="checkbox" checked />
+                <span class="slider"></span>
+              </label>
+            </div>
+
+            <div class="toggle-row">
+              <div>
+                <span>Kiểm tra hướng mặt (YuNet Face)</span>
+                <small>Chỉ cảnh báo khi người thứ 2 nhìn vào màn hình (giảm báo nhầm)</small>
+              </div>
+              <label class="switch">
+                <input id="faceToggle" type="checkbox" checked />
+                <span class="slider"></span>
+              </label>
+            </div>
+
+            <div class="toggle-row">
+              <div>
+                <span>Chế độ Vắng chủ (≥1 người = nhìn lén)</span>
+                <small>Tiện tự test 1 mình hoặc bảo vệ máy khi rời bàn làm việc</small>
+              </div>
+              <label class="switch">
+                <input id="awayModeToggle" type="checkbox" />
+                <span class="slider"></span>
+              </label>
+            </div>
+          </div>
+
+          <div class="controls" style="margin-top:2px;">
+            <label style="font-size:12px; color:var(--muted)">
+              Độ sáng tối thiểu: <strong id="minBrightVal" style="color:var(--fg)">10%</strong>
+              <input id="minBrightSlider" type="range" min="5" max="50" step="5" value="10" style="vertical-align:middle; margin-left:6px; width:96px;" />
+            </label>
+            <div style="display:flex; gap:6px;">
+              <button id="testPeekBtn" type="button">Test tối dần (5s)</button>
+              <button id="restoreBtn" type="button" class="secondary">Khôi phục sáng</button>
+            </div>
+          </div>
         </div>
+
+        <div class="kpis">
+          <div class="kpi">
+            <small>FPS / Độ trễ</small>
+            <strong id="fpsVal">--</strong>
+            <div id="latVal" class="sub">-- ms</div>
+          </div>
+          <div class="kpi">
+            <small>Độ sáng Laptop</small>
+            <strong id="brightVal">100%</strong>
+            <div id="brightSub" class="sub">Gốc: 100%</div>
+          </div>
+          <div class="kpi">
+            <small>Người / Mặt nhìn màn</small>
+            <strong id="peopleVal">0 / 0</strong>
+            <div id="peekerSub" class="sub">Nhìn lén: 0</div>
+          </div>
+          <div class="kpi">
+            <small>Xâm nhập ROI</small>
+            <strong id="roiVal">0</strong>
+            <div id="totalVal" class="sub">Tổng đối tượng: 0</div>
+          </div>
+        </div>
+
         <strong style="font-size:13px">Nhật ký phát hiện gần đây</strong>
         <table>
-          <thead><tr><th>Giờ (UTC)</th><th>Nhãn</th><th>Tin cậy</th><th>ROI</th></tr></thead>
+          <thead><tr><th>Giờ (UTC)</th><th>Nhãn</th><th>Tin cậy</th><th>ROI</th><th>Nhìn lén</th></tr></thead>
           <tbody id="logBody"></tbody>
         </table>
       </div>
@@ -75,43 +328,163 @@
   </div>
 
   <script>
+    const STATE_LABELS = {
+      safe: "An toàn",
+      warning: "Phát hiện nghi vấn...",
+      dimming: "Đang tối dần!",
+      shielded: "Đã che tối bảo vệ",
+      recovering: "Đang hồi sáng dần...",
+      disabled: "Đang tắt",
+    };
+
+    const privacyToggle = document.getElementById("privacyToggle");
+    const hwDimToggle = document.getElementById("hwDimToggle");
+    const faceToggle = document.getElementById("faceToggle");
+    const awayModeToggle = document.getElementById("awayModeToggle");
+    const minBrightSlider = document.getElementById("minBrightSlider");
+    const confSlider = document.getElementById("confSlider");
+    let configSynced = false;
+
+    async function patchConfig(body) {
+      await fetch("/api/config", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+    }
+
+    async function restoreNow() {
+      await fetch("/api/privacy/restore", { method: "POST" });
+    }
+
+    async function triggerTestDim() {
+      privacyToggle.checked = true;
+      await fetch("/api/privacy/test", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ durationSec: 5 }),
+      });
+    }
+
+    privacyToggle.addEventListener("change", () => patchConfig({ privacyEnabled: privacyToggle.checked }));
+    hwDimToggle.addEventListener("change", () => patchConfig({ hardwareDimEnabled: hwDimToggle.checked }));
+    faceToggle.addEventListener("change", () => patchConfig({ requireFaceFacing: faceToggle.checked }));
+    awayModeToggle.addEventListener("change", () => patchConfig({ awayMode: awayModeToggle.checked }));
+    minBrightSlider.addEventListener("input", () => {
+      document.getElementById("minBrightVal").textContent = `${minBrightSlider.value}%`;
+      patchConfig({ minBrightness: Number(minBrightSlider.value) });
+    });
+    confSlider.addEventListener("input", () => {
+      const val = Number(confSlider.value);
+      document.getElementById("confVal").textContent = val.toFixed(2);
+      patchConfig({ confidenceThreshold: val });
+    });
+
+    document.getElementById("testPeekBtn").addEventListener("click", triggerTestDim);
+    document.getElementById("restoreBtn").addEventListener("click", restoreNow);
+    document.getElementById("bannerRestoreBtn").addEventListener("click", restoreNow);
+    document.getElementById("bannerPauseBtn").addEventListener("click", async () => {
+      privacyToggle.checked = false;
+      await patchConfig({ privacyEnabled: false });
+    });
+
     const proto = location.protocol === "https:" ? "wss:" : "ws:";
     const ws = new WebSocket(`${proto}//${location.host}/ws/telemetry`);
     ws.onmessage = (ev) => {
       const d = JSON.parse(ev.data);
+      const p = d.privacy || {};
+
+      if (!configSynced && p.enabled !== undefined) {
+        privacyToggle.checked = Boolean(p.enabled);
+        hwDimToggle.checked = Boolean(p.hardwareDimEnabled);
+        faceToggle.checked = Boolean(p.requireFaceFacing);
+        awayModeToggle.checked = Boolean(p.awayMode);
+        if (p.minBrightness !== undefined) {
+          minBrightSlider.value = String(p.minBrightness);
+          document.getElementById("minBrightVal").textContent = `${p.minBrightness}%`;
+        }
+        configSynced = true;
+      }
+
       document.getElementById("modeText").textContent = d.mode || "AIoT Live";
-      document.getElementById("fpsVal").textContent = d.fps;
-      document.getElementById("latVal").textContent = `${d.latencyMs} ms`;
-      document.getElementById("totalVal").textContent = d.totalObjects;
+      document.getElementById("fpsVal").textContent = `${d.fps} FPS`;
+      document.getElementById("latVal").textContent = `Độ trễ: ${d.latencyMs} ms`;
       document.getElementById("roiVal").textContent = d.roiObjects;
+      document.getElementById("totalVal").textContent = `Tổng đối tượng: ${d.totalObjects}`;
+
+      const dimPct = p.dimPercent ?? 0;
+      const state = p.state || "safe";
+      const peeking = Boolean(p.peekingDetected);
+
+      // Cập nhật lớp phủ tối dần & banner cảnh báo
+      document.getElementById("privacyDimOverlay").style.opacity = String(p.overlayOpacity ?? 0);
+      const banner = document.getElementById("peekingBanner");
+      const showBanner = peeking || dimPct > 3;
+      banner.classList.toggle("visible", showBanner);
+      banner.classList.toggle("recovering", !peeking && dimPct > 3);
+      if (peeking) {
+        document.getElementById("bannerTitle").textContent = p.testPeekingActive
+          ? "ĐANG CHẠY TEST CHỐNG NHÌN LÉN (5s)!"
+          : `CẢNH BÁO: PHÁT HIỆN ${p.peekerCount || 1} NGƯỜI NHÌN LÉN MÀN HÌNH!`;
+        document.getElementById("bannerSub").textContent =
+          `Mức tối: ${dimPct}% · Độ sáng Laptop: ${p.currentBrightness ?? 100}% (tự động hồi sáng khi an toàn)`;
+      } else if (dimPct > 3) {
+        document.getElementById("bannerTitle").textContent = "Người nhìn lén đã rời đi";
+        document.getElementById("bannerSub").textContent =
+          `Đang khôi phục độ sáng mượt mà... (${p.currentBrightness ?? 100}%)`;
+      }
+
+      document.getElementById("streamBox").classList.toggle("peeking", peeking);
+      document.getElementById("dimMeter").style.width = `${dimPct}%`;
+      const stateText = document.getElementById("dimStateText");
+      stateText.textContent = `${STATE_LABELS[state] || state} · ${dimPct}%`;
+      stateText.style.color = peeking ? "var(--red)" : (dimPct > 0 ? "var(--amber)" : "var(--green)");
+
+      // Badges header
+      const privB = document.getElementById("privacyBadge");
+      if (!p.enabled) {
+        privB.textContent = "Privacy: Đang tắt";
+        privB.className = "badge warn";
+      } else if (peeking) {
+        privB.textContent = `NHÌN LÉN (${p.peekerCount || 1}) · Tối ${dimPct}%`;
+        privB.className = "badge alert";
+      } else if (dimPct > 0) {
+        privB.textContent = `Đang hồi sáng (${dimPct}%)`;
+        privB.className = "badge warn";
+      } else {
+        privB.textContent = "Privacy: An toàn";
+        privB.className = "badge ok";
+      }
 
       const roiB = document.getElementById("roiBadge");
       roiB.textContent = d.roiAlert ? `CẢNH BÁO ROI (${d.roiObjects})` : "ROI An toàn";
       roiB.className = `badge ${d.roiAlert ? "alert" : "ok"}`;
 
       const anB = document.getElementById("anomalyBadge");
-      anB.textContent = d.isAnomaly ? "Cảnh báo Bất thường (Anomaly)" : "OneClassSVM: Bình thường";
+      anB.textContent = d.isAnomaly ? "Cảnh báo Bất thường" : "OneClassSVM: Bình thường";
       anB.className = `badge ${d.isAnomaly ? "alert" : "ok"}`;
 
-      document.getElementById("objList").textContent =
-        (d.detections || []).map((x) => `${x.label} (${x.confidence})`).join(", ") || "Không có đối tượng";
+      // Hardware brightness & face KPIs
+      document.getElementById("brightVal").textContent = `${p.currentBrightness ?? 100}%`;
+      document.getElementById("brightSub").textContent = p.hardwareSupported
+        ? `Gốc: ${p.baselineBrightness ?? 100}% (WMI sẵn sàng)`
+        : "Chỉ tối lớp phủ Dashboard";
+      document.getElementById("hwStatusText").textContent = p.hardwareSupported
+        ? `WMI kết nối · Độ sáng gốc ${p.baselineBrightness ?? 100}% -> hiện tại ${p.currentBrightness ?? 100}%`
+        : "Không hỗ trợ WMI phần cứng (chỉ dùng lớp phủ Dashboard)";
 
-      const rows = (d.summary?.recentEvents || []).slice(0, 8).map((r) =>
-        `<tr><td>${r.timestamp.slice(11, 19)}</td><td>${r.label}</td><td>${r.confidence}</td><td>${r.in_roi ? "Cảnh báo" : "-"}</td></tr>`
+      document.getElementById("peopleVal").textContent = `${p.personCount ?? 0} / ${p.facingFaceCount ?? 0}`;
+      document.getElementById("peekerSub").textContent =
+        `Nhìn lén: ${p.peekerCount ?? 0} · Số lần cảnh báo: ${p.alertCount ?? 0}`;
+
+      document.getElementById("objList").textContent =
+        (d.detections || []).map((x) => `${x.role ? x.role.toUpperCase() : x.label} (${x.confidence})`).join(", ") || "Không có đối tượng";
+
+      const rows = (d.summary?.recentEvents || []).slice(0, 7).map((r) =>
+        `<tr><td>${r.timestamp.slice(11, 19)}</td><td>${r.label}</td><td>${r.confidence}</td><td>${r.in_roi ? "Cảnh báo" : "-"}</td><td style="color:${r.peeking_alert ? "#fca5a5" : "inherit"}">${r.peeking_alert ? "NHÌN LÉN" : "-"}</td></tr>`
       ).join("");
       document.getElementById("logBody").innerHTML = rows;
     };
-
-    const slider = document.getElementById("confSlider");
-    slider.addEventListener("input", async (e) => {
-      const val = Number(e.target.value);
-      document.getElementById("confVal").textContent = val.toFixed(2);
-      await fetch("/api/config", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ confidenceThreshold: val }),
-      });
-    });
   </script>
 </body>
 </html>
